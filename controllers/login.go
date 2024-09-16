@@ -2,9 +2,11 @@ package controllers
 
 import (
 	"net/http"
+	"scream_server/models"
 	"scream_server/util"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Credentials struct {
@@ -19,13 +21,20 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	// This is just a dummy check. Replace with your own authentication logic.
-	if creds.Username != "user" || creds.Password != "password" {
+	// Check if the user exists
+	var user models.User
+	if err := models.DB.Where("username = ?", creds.Username).First(&user).Error; err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
 		return
 	}
 
-	tokenString, err := util.GenerateToken(creds.Username)
+	// Compare the provided password with the hashed password
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(creds.Password)); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
+		return
+	}
+
+	tokenString, err := util.GenerateToken(user.Username)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not create token"})
 		return

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Chat Completion Test</title>
+  </head>
+  <body>
+    <h1>Chat Completion Test</h1>
+    <button id="register">Register</button>
+    <button id="login">Login</button>
+    <button id="sendRequest">Send Request</button>
+    <pre id="response"></pre>
+
+    <script>
+      let token = "";
+
+      async function registerUser() {
+        const responseElement =
+          document.getElementById("response");
+        responseElement.textContent = "Registering...";
+
+        const registerRequest = {
+          username: "testuser",
+          password: "testpassword",
+        };
+
+        try {
+          const response = await fetch(
+            "http://localhost:8080/register",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(registerRequest),
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP error! status: ${response.status}`
+            );
+          }
+
+          const data = await response.json();
+          token = data.token;
+          responseElement.textContent =
+            "Registration successful!";
+        } catch (error) {
+          responseElement.textContent = `Error: ${error.message}`;
+        }
+      }
+      async function loginUser() {
+        const responseElement =
+          document.getElementById("response");
+        responseElement.textContent = "Logging in...";
+
+        const loginRequest = {
+          username: "testuser",
+          password: "testpassword",
+        };
+
+        try {
+          const response = await fetch(
+            "http://localhost:8080/login",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(loginRequest),
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP error! status: ${response.status}`
+            );
+          }
+
+          const data = await response.json();
+          token = data.token;
+          responseElement.textContent = "Login successful!";
+        } catch (error) {
+          responseElement.textContent = `Error: ${error.message}`;
+        }
+      }
+      async function sendChatRequest() {
+        const responseElement =
+          document.getElementById("response");
+        responseElement.textContent = "Loading...";
+
+        const chatRequest = {
+          history: [
+            {
+              parts: [{ text: "Hello" }],
+              role: "user",
+            },
+          ],
+          message: "How are you?",
+        };
+
+        try {
+          const response = await fetch(
+            "http://localhost:8080/chat_completion",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify(chatRequest),
+            }
+          );
+
+          if (!response.ok) {
+            const errorResponse = await response.json();
+            throw new Error(
+              `HTTP error! status: ${response.status}, message: ${errorResponse.error}`
+            );
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let result = "";
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            result += decoder.decode(value, { stream: true });
+            responseElement.innerHTML = result;
+          }
+
+          //   responseElement.textContent = result;
+        } catch (error) {
+          responseElement.textContent = `Error: ${error.message}`;
+        }
+      }
+
+      function setupEventListeners() {
+        document
+          .getElementById("register")
+          .addEventListener("click", registerUser);
+        document
+          .getElementById("login")
+          .addEventListener("click", loginUser);
+        document
+          .getElementById("sendRequest")
+          .addEventListener("click", sendChatRequest);
+      }
+
+      // Initialize event listeners on page load
+      window.onload = setupEventListeners;
+    </script>
+  </body>
+</html>
