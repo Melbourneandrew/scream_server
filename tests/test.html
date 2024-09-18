@@ -10,9 +10,24 @@
   </head>
   <body>
     <h1>Chat Completion Test</h1>
-    <button id="register">Register</button>
-    <button id="login">Login</button>
-    <button id="sendRequest">Send Request</button>
+    <div>
+      <button id="register">Register</button>
+      <button id="login">Login</button>
+      <button id="sendRequest">Send Request</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column">
+      <label for="systemMessage">System Message:</label>
+      <textarea
+        id="systemMessage"
+        rows="4"
+        cols="50"
+      ></textarea>
+
+      <label for="userMessage">User Message:</label>
+      <textarea id="userMessage" rows="4" cols="50"></textarea>
+    </div>
+
     <pre id="response"></pre>
 
     <script>
@@ -94,14 +109,32 @@
           document.getElementById("response");
         responseElement.textContent = "Loading...";
 
+        const systemMessage =
+          document.getElementById("systemMessage").value;
+        const userMessage =
+          document.getElementById("userMessage").value;
+
         const chatRequest = {
-          history: [
+          system_instruction: {
+            parts: {
+              text: systemMessage,
+            },
+          },
+          contents: [
             {
-              parts: [{ text: "Hello" }],
-              role: "user",
+              parts: [
+                {
+                  text: userMessage,
+                },
+              ],
             },
           ],
-          message: "How are you?",
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 200,
+            topP: 0.9,
+            topK: 50,
+          },
         };
 
         try {

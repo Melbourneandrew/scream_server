@@ -28,6 +28,7 @@ func AuthRequired(c *gin.Context) {
 		return
 	}
 
-	c.Set("username", claims.Username)
+	// Change from "username" to "user_id"
+	c.Set("user_id", claims.UserId)
 	c.Next()
 }

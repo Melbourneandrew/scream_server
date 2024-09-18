@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Admin - User Chat History</title>
+    <script>
+      async function fetchUsers() {
+        try {
+          const token = localStorage.getItem("adminToken");
+          const response = await fetch(
+            "http://localhost:8080/admin/users",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+          if (!response.ok) {
+            throw new Error("Failed to retrieve users");
+          }
+          const users = await response.json();
+          console.log("Users: ", users);
+          const userSelect =
+            document.getElementById("userSelect");
+          users.forEach((user) => {
+            const option = document.createElement("option");
+            option.value = user.ID;
+            option.textContent = user.Username;
+            userSelect.appendChild(option);
+          });
+        } catch (error) {
+          console.error(error);
+          alert("Error fetching users");
+        }
+      }
+
+      async function fetchChatHistory(userId) {
+        try {
+          const token = localStorage.getItem("adminToken");
+          const response = await fetch(
+            `http://localhost:8080/admin/chat_history?user_id=${userId}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+          if (!response.ok) {
+            throw new Error("Failed to retrieve chat history");
+          }
+          const messages = await response.json();
+          console.log("User messages: ", messages);
+          const chatHistoryDiv =
+            document.getElementById("chatHistory");
+          chatHistoryDiv.innerHTML = "";
+          messages.forEach((message) => {
+            const messageDiv = document.createElement("div");
+            const date = new Date(message.Timestamp);
+            const formattedDate = date.toLocaleString();
+
+            messageDiv.textContent = `${formattedDate} - ${
+              message.IsUserMessage ? "User" : "Assistant"
+            }: ${message.Message}`;
+            chatHistoryDiv.appendChild(messageDiv);
+          });
+        } catch (error) {
+          console.error(error);
+          alert("Error fetching chat history");
+        }
+      }
+
+      async function login() {
+        const username = prompt("Enter admin username:");
+        const password = prompt("Enter admin password:");
+        if (!username || !password) {
+          alert("Username and password are required");
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            "http://localhost:8080/admin_login",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ username, password }),
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error("Login failed");
+          }
+
+          const data = await response.json();
+          localStorage.setItem("adminToken", data.token);
+          alert("Login successful");
+        } catch (error) {
+          console.error(error);
+          alert("Error logging in");
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        document
+          .getElementById("userSelect")
+          .addEventListener("change", (event) => {
+            const userId = event.target.value;
+            if (userId) {
+              fetchChatHistory(userId);
+            }
+          });
+        document
+          .getElementById("loginButton")
+          .addEventListener("click", login);
+        document
+          .getElementById("fetchUsersButton")
+          .addEventListener("click", fetchUsers);
+      });
+    </script>
+  </head>
+  <body>
+    <h1>Admin - User Chat History</h1>
+    <button id="loginButton">Login</button>
+    <button id="fetchUsersButton">Fetch Users</button>
+
+    <label for="userSelect">Select User:</label>
+    <select id="userSelect">
+      <option value="">--Select a user--</option>
+    </select>
+    <div id="chatHistory"></div>
+  </body>
+</html>

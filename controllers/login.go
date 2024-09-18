@@ -34,7 +34,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	tokenString, err := util.GenerateToken(user.Username)
+	tokenString, err := util.GenerateToken(user.ID, false)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not create token"})
 		return

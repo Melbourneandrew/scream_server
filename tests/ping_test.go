@@ -22,7 +22,7 @@ func TestPingRoute(t *testing.T) {
 	})
 
 	// Generate a valid token
-	token, err := util.GenerateToken("testuser")
+	token, err := util.GenerateToken(0, false)
 	if err != nil {
 		t.Fatalf("Failed to generate token: %v", err)
 	}

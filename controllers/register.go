@@ -46,7 +46,7 @@ func Register(c *gin.Context) {
 	}
 
 	// Generate token
-	token, err := util.GenerateToken(user.Username)
+	token, err := util.GenerateToken(user.ID, false)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
 		return

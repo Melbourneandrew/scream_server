@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"scream_server/controllers"
+	admin_controllers "scream_server/controllers/admin"
 	"scream_server/middleware"
 	"scream_server/models"
 
@@ -24,7 +25,14 @@ func main() {
 	}
 
 	r.POST("/login", controllers.Login)
+	r.POST("/admin_login", admin_controllers.AdminLogin)
 	r.POST("/register", controllers.Register)
+
+	//Switch these to to admin auth at some point
+	admin := r.Group("/admin")
+	admin.Use(middleware.AdminAuthRequired)
+	admin.GET("/users", admin_controllers.GetAllUsers)
+	admin.GET("/chat_history", admin_controllers.GetChatHistoryByUser)
 
 	authorized := r.Group("/")
 	authorized.Use(middleware.AuthRequired)

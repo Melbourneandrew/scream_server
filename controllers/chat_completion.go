@@ -8,31 +8,34 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"scream_server/models"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-type Part struct {
-	Text string `json:"text"`
-}
-type Message struct {
-	Parts []Part `json:"parts"`
-	Role  string `json:"role"`
-}
-type ChatRequest struct {
-	History           []Message `json:"history"`
-	Message           string    `json:"message"`
-	SystemInstruction []Part    `json:"system_instruction"`
-}
-type Content struct {
-	Role  string `json:"role"`
-	Parts []Part `json:"parts"`
-}
 type GeminiChatCompletionPayload struct {
-	Contents          []Content `json:"contents"`
-	SystemInstruction []Part    `json:"system_instruction"`
+	SystemInstruction struct {
+		Parts struct {
+			Text string `json:"text"`
+		} `json:"parts"`
+	} `json:"system_instruction" binding:"required"`
+	Contents []struct {
+		Parts []struct {
+			Text string `json:"text"`
+		} `json:"parts"`
+	} `json:"contents" binding:"required"`
+	SafetySettings []struct {
+		Category  string `json:"category"`
+		Threshold string `json:"threshold"`
+	} `json:"safetySettings"`
+	GenerationConfig struct {
+		Temperature     float64 `json:"temperature"`
+		MaxOutputTokens int     `json:"maxOutputTokens"`
+		TopP            float64 `json:"topP"`
+		TopK            int     `json:"topK"`
+	} `json:"generationConfig"`
 }
 
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?alt=sse&key="
@@ -42,32 +45,21 @@ var httpClient = &http.Client{
 }
 
 func ChatCompletion(c *gin.Context) {
-	var chatReq ChatRequest
+	var chatReq GeminiChatCompletionPayload
 	if err := c.ShouldBindJSON(&chatReq); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	var contents []Content
-	var system_instruction []Part
-	for _, msg := range chatReq.History {
-		contents = append(contents, Content{
-			Role:  msg.Role,
-			Parts: msg.Parts,
-		})
+	userID, exists := c.Get("user_id")
+	if !exists {
+		log.Println("User ID not found in context. Failed to save chat message.")
+	} else {
+		userMessage := chatReq.Contents[0].Parts[0].Text
+		go models.SaveChatMessageToDB(userID.(uint), userMessage, true)
 	}
-	contents = append(contents, Content{
-		Role: "user",
-		Parts: []Part{
-			{Text: chatReq.Message},
-		},
-	})
 
-	payload := GeminiChatCompletionPayload{
-		Contents:          contents,
-		SystemInstruction: chatReq.SystemInstruction,
-	}
-	payloadBytes, err := json.Marshal(payload)
+	payloadBytes, err := json.Marshal(chatReq)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to marshal payload"})
 		return
@@ -101,6 +93,7 @@ func ChatCompletion(c *gin.Context) {
 		})
 		return
 	}
+	var assistantResponseBuffer strings.Builder
 
 	c.Stream(func(w io.Writer) bool {
 		scanner := bufio.NewScanner(resp.Body)
@@ -136,7 +129,8 @@ func ChatCompletion(c *gin.Context) {
 				// Extract and encode the text parts
 				for _, candidate := range response.Candidates {
 					for _, part := range candidate.Content.Parts {
-						// Removed the 1-second delay
+						assistantResponseBuffer.WriteString(part.Text)
+
 						if err := encoder.Encode(part.Text); err != nil {
 							log.Println("Error encoding response:", err)
 							return false
@@ -151,7 +145,14 @@ func ChatCompletion(c *gin.Context) {
 			log.Println("Error reading SSE stream:", err)
 			return false
 		}
-
 		return false
 	})
+
+	userID, exists = c.Get("user_id")
+	if !exists {
+		log.Println("User ID not found in context. Failed to save chat message.")
+		return
+	}
+	go models.SaveChatMessageToDB(userID.(uint), assistantResponseBuffer.String(), false)
+
 }
