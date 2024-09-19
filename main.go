@@ -8,6 +8,7 @@ import (
 	admin_controllers "scream_server/controllers/admin"
 	"scream_server/middleware"
 	"scream_server/models"
+	"scream_server/util"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -36,6 +37,7 @@ func main() {
 
 	authorized := r.Group("/")
 	authorized.Use(middleware.AuthRequired)
+	authorized.Use(middleware.RateLimit(20))
 
 	authorized.POST("/stream_random", controllers.StreamRandom)
 	authorized.POST("/chat_completion", controllers.ChatCompletion)
@@ -81,4 +83,8 @@ func loadEnvironmentVariables() {
 			panic("Missing required environment variable: " + envVar)
 		}
 	}
+
+	util.InitializeTokenExpiration()
+	util.InitializeJWTKey()
+	controllers.InitializeGeminiAPIKey()
 }

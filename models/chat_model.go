@@ -9,18 +9,22 @@ import (
 
 type ChatMessage struct {
 	gorm.Model
-	UserID        uint   `gorm:"not null"` // Foreign key to User
-	Message       string `gorm:"type:text;not null"`
-	IsUserMessage bool   `gorm:"not null"`
-	Timestamp     int64  `gorm:"autoCreateTime"`
+	UserID             uint   `gorm:"not null"` // Foreign key to User
+	Message            string `gorm:"type:text;not null"`
+	IsUserMessage      bool   `gorm:"not null"`
+	Timestamp          int64  `gorm:"autoCreateTime"`
+	PromptTokenCount   int    `gorm:"default:0"`
+	ResponseTokenCount int    `gorm:"default:0"`
 }
 
-func SaveChatMessageToDB(userID uint, message string, isUserMessage bool) {
+func SaveChatMessageToDB(userID uint, message string, isUserMessage bool, responseTokenCount int, promptTokenCount int) {
 	chatMessage := ChatMessage{
-		UserID:        userID,
-		Message:       message,
-		IsUserMessage: isUserMessage,
-		Timestamp:     time.Now().Unix(),
+		UserID:             userID,
+		Message:            message,
+		IsUserMessage:      isUserMessage,
+		Timestamp:          time.Now().Unix(),
+		PromptTokenCount:   promptTokenCount,
+		ResponseTokenCount: responseTokenCount,
 	}
 
 	if err := DB.Create(&chatMessage).Error; err != nil {

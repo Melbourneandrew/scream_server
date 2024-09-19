@@ -9,6 +9,7 @@ import (
 )
 
 var jwtKey = []byte(os.Getenv("JWT_SECRET_KEY"))
+var tokenExpirationDuration time.Duration // 1 min in dev, 1 day in prod
 
 type Claims struct {
 	UserId  uint `json:"user_id"`
@@ -18,7 +19,7 @@ type Claims struct {
 
 // Helper function to generate a valid JWT token
 func GenerateToken(userId uint, isAdmin bool) (string, error) {
-	expirationTime := time.Now().Add(5 * time.Minute)
+	expirationTime := time.Now().Add(tokenExpirationDuration)
 	claims := &Claims{
 		UserId:  userId,
 		IsAdmin: isAdmin, // Set IsAdmin field
@@ -82,4 +83,15 @@ func VerifyToken(tokenString string) (*Claims, error) {
 	// Cache the validated token
 	CacheToken(tokenString, claims)
 	return claims, nil
+}
+
+func InitializeTokenExpiration() {
+	if os.Getenv("SCREAM_ENVIRONMENT") == "prod" {
+		tokenExpirationDuration = 24 * time.Hour // 1 day for prod
+	} else {
+		tokenExpirationDuration = 5 * time.Minute // 5 minutes for dev (default)
+	}
+}
+func InitializeJWTKey() {
+	jwtKey = []byte(os.Getenv("JWT_SECRET_KEY"))
 }

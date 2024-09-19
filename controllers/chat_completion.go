@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -38,7 +39,27 @@ type GeminiChatCompletionPayload struct {
 	} `json:"generationConfig"`
 }
 
+type GeminiChatCompletionResponse struct {
+	Candidates []struct {
+		Content struct {
+			Parts []struct {
+				Text string `json:"text"`
+			} `json:"parts"`
+			Role string `json:"role"`
+		} `json:"content"`
+		FinishReason string `json:"finishReason"`
+		Index        int    `json:"index"`
+	} `json:"candidates"`
+	UsageMetadata struct {
+		PromptTokenCount     int `json:"promptTokenCount"`
+		CandidatesTokenCount int `json:"candidatesTokenCount"`
+		TotalTokenCount      int `json:"totalTokenCount"`
+	} `json:"usageMetadata"`
+}
+
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?alt=sse&key="
+
+var geminiAPIKey string
 
 var httpClient = &http.Client{
 	Timeout: 10 * time.Second,
@@ -56,7 +77,7 @@ func ChatCompletion(c *gin.Context) {
 		log.Println("User ID not found in context. Failed to save chat message.")
 	} else {
 		userMessage := chatReq.Contents[0].Parts[0].Text
-		go models.SaveChatMessageToDB(userID.(uint), userMessage, true)
+		go models.SaveChatMessageToDB(userID.(uint), userMessage, true, 0, 0)
 	}
 
 	payloadBytes, err := json.Marshal(chatReq)
@@ -68,7 +89,7 @@ func ChatCompletion(c *gin.Context) {
 	// Make the HTTP request
 	req, err := http.NewRequest(
 		"POST",
-		GEMINI_API_URL+os.Getenv("GEMINI_API_KEY"),
+		GEMINI_API_URL+geminiAPIKey,
 		bytes.NewBuffer(payloadBytes),
 	)
 
@@ -94,6 +115,8 @@ func ChatCompletion(c *gin.Context) {
 		return
 	}
 	var assistantResponseBuffer strings.Builder
+	responseTokenCount := 0
+	promptTokenCount := 0
 
 	c.Stream(func(w io.Writer) bool {
 		scanner := bufio.NewScanner(resp.Body)
@@ -110,17 +133,11 @@ func ChatCompletion(c *gin.Context) {
 			if strings.HasPrefix(line, "data: ") {
 				// Remove the "data: " prefix
 				eventData := strings.TrimPrefix(line, "data: ")
+				// Print out the event data
+				fmt.Println("Event data:", eventData)
 
 				// Try to parse the JSON response
-				var response struct {
-					Candidates []struct {
-						Content struct {
-							Parts []struct {
-								Text string `json:"text"`
-							} `json:"parts"`
-						} `json:"content"`
-					} `json:"candidates"`
-				}
+				var response GeminiChatCompletionResponse
 				if err := json.Unmarshal([]byte(eventData), &response); err != nil {
 					log.Println("Error parsing JSON:", err)
 					continue
@@ -130,6 +147,8 @@ func ChatCompletion(c *gin.Context) {
 				for _, candidate := range response.Candidates {
 					for _, part := range candidate.Content.Parts {
 						assistantResponseBuffer.WriteString(part.Text)
+						responseTokenCount = response.UsageMetadata.CandidatesTokenCount
+						promptTokenCount = response.UsageMetadata.PromptTokenCount
 
 						if err := encoder.Encode(part.Text); err != nil {
 							log.Println("Error encoding response:", err)
@@ -153,6 +172,10 @@ func ChatCompletion(c *gin.Context) {
 		log.Println("User ID not found in context. Failed to save chat message.")
 		return
 	}
-	go models.SaveChatMessageToDB(userID.(uint), assistantResponseBuffer.String(), false)
+	go models.SaveChatMessageToDB(userID.(uint), assistantResponseBuffer.String(), false, responseTokenCount, promptTokenCount)
 
+}
+
+func InitializeGeminiAPIKey() {
+	geminiAPIKey = os.Getenv("GEMINI_API_KEY")
 }

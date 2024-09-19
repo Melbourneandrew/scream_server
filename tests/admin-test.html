@@ -62,9 +62,17 @@
             const date = new Date(message.Timestamp);
             const formattedDate = date.toLocaleString();
 
-            messageDiv.textContent = `${formattedDate} - ${
+            messageDiv.innerHTML = `
+              ${formattedDate} - ${
               message.IsUserMessage ? "User" : "Assistant"
-            }: ${message.Message}`;
+            }: ${message.Message}
+              ${
+                !message.IsUserMessage
+                  ? `<br>
+              <small>Prompt Tokens: ${message.PromptTokenCount}</small>
+              <small>Response Tokens Tokens: ${message.ResponseTokenCount}</small>`
+                  : ""
+              } ${!message.IsUserMessage ? "<br><br>" : ""}`;
             chatHistoryDiv.appendChild(messageDiv);
           });
         } catch (error) {
@@ -74,8 +82,10 @@
       }
 
       async function login() {
-        const username = prompt("Enter admin username:");
-        const password = prompt("Enter admin password:");
+        // const username = prompt("Enter admin username:");
+        // const password = prompt("Enter admin password:");
+        const username = "admin";
+        const password = "admin";
         if (!username || !password) {
           alert("Username and password are required");
           return;
@@ -99,7 +109,7 @@
 
           const data = await response.json();
           localStorage.setItem("adminToken", data.token);
-          alert("Login successful");
+          // alert("Login successful");
         } catch (error) {
           console.error(error);
           alert("Error logging in");
