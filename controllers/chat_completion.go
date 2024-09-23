@@ -30,13 +30,13 @@ type GeminiChatCompletionPayload struct {
 	SafetySettings []struct {
 		Category  string `json:"category"`
 		Threshold string `json:"threshold"`
-	} `json:"safetySettings"`
+	} `json:"safetySettings,omitempty"`
 	GenerationConfig struct {
-		Temperature     float64 `json:"temperature"`
-		MaxOutputTokens int     `json:"maxOutputTokens"`
-		TopP            float64 `json:"topP"`
-		TopK            int     `json:"topK"`
-	} `json:"generationConfig"`
+		Temperature     float64 `json:"temperature,omitempty"`
+		MaxOutputTokens int     `json:"maxOutputTokens,omitempty"`
+		TopP            float64 `json:"topP,omitempty"`
+		TopK            int     `json:"topK,omitempty"`
+	} `json:"generationConfig,omitempty"`
 }
 
 type GeminiChatCompletionResponse struct {

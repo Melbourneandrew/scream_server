@@ -23,7 +23,13 @@ func Register(c *gin.Context) {
 	// Check if the user already exists
 	var existingUser models.User
 	if err := models.DB.Where("username = ?", input.Username).First(&existingUser).Error; err == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "User already exists"})
+		token, err := util.GenerateToken(existingUser.ID, false)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"token": token, "message": "User already exists"})
 		return
 	}
 
