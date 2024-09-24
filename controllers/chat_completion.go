@@ -17,25 +17,19 @@ import (
 )
 
 type GeminiChatCompletionPayload struct {
-	SystemInstruction struct {
-		Parts struct {
-			Text string `json:"text"`
-		} `json:"parts"`
-	} `json:"system_instruction" binding:"required"`
 	Contents []struct {
 		Parts []struct {
 			Text string `json:"text"`
 		} `json:"parts"`
-	} `json:"contents" binding:"required"`
-	SafetySettings []struct {
-		Category  string `json:"category"`
-		Threshold string `json:"threshold"`
-	} `json:"safetySettings,omitempty"`
+	} `json:"contents"`
 	GenerationConfig struct {
-		Temperature     float64 `json:"temperature,omitempty"`
-		MaxOutputTokens int     `json:"maxOutputTokens,omitempty"`
-		TopP            float64 `json:"topP,omitempty"`
-		TopK            int     `json:"topK,omitempty"`
+		Temperature      float64                `json:"temperature,omitempty"`
+		MaxOutputTokens  int                    `json:"maxOutputTokens,omitempty"`
+		TopP             float64                `json:"topP,omitempty"`
+		TopK             int                    `json:"topK,omitempty"`
+		StopSequences    []string               `json:"stopSequences,omitempty"`
+		ResponseMimeType string                 `json:"response_mime_type,omitempty"`
+		ResponseSchema   map[string]interface{} `json:"response_schema,omitempty"`
 	} `json:"generationConfig,omitempty"`
 }
 
@@ -59,7 +53,7 @@ type GeminiChatCompletionResponse struct {
 
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?alt=sse&key="
 
-var geminiAPIKey string
+var GeminiApiKey string
 
 var httpClient = &http.Client{
 	Timeout: 10 * time.Second,
@@ -89,7 +83,7 @@ func ChatCompletion(c *gin.Context) {
 	// Make the HTTP request
 	req, err := http.NewRequest(
 		"POST",
-		GEMINI_API_URL+geminiAPIKey,
+		GEMINI_API_URL+GeminiApiKey,
 		bytes.NewBuffer(payloadBytes),
 	)
 
@@ -177,5 +171,5 @@ func ChatCompletion(c *gin.Context) {
 }
 
 func InitializeGeminiAPIKey() {
-	geminiAPIKey = os.Getenv("GEMINI_API_KEY")
+	GeminiApiKey = os.Getenv("GEMINI_API_KEY")
 }

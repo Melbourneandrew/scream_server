@@ -4,6 +4,7 @@ import (
 	"log"
 	"time"
 
+	"fmt"
 	"gorm.io/gorm"
 )
 
@@ -38,4 +39,22 @@ func GetAllMessagesByUser(userID uint) ([]ChatMessage, error) {
 		return nil, err
 	}
 	return messages, nil
+}
+
+func GetChatHistorySince(userID uint, since time.Time) (string, error) {
+	var messages []ChatMessage
+	if err := DB.Where("user_id = ? AND created_at > ?", userID, since).Order("created_at asc").Find(&messages).Error; err != nil {
+		return "", err
+	}
+
+	var chatHistory string
+	for _, msg := range messages {
+		sender := "User"
+		if !msg.IsUserMessage {
+			sender = "AI"
+		}
+		chatHistory += fmt.Sprintf("%s: %s\n", sender, msg.Message)
+	}
+
+	return chatHistory, nil
 }

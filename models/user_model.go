@@ -1,6 +1,10 @@
 package models
 
-import "gorm.io/gorm"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type User struct {
 	gorm.Model
@@ -10,11 +14,12 @@ type User struct {
 
 type UserProfile struct {
 	gorm.Model
-	UserID    uint   `json:"user_id"`
-	Name      string `json:"name"`
-	Interests string `json:"interests"`
-	Goals     string `json:"goals"`
-	Events    string `json:"events"`
+	UserID     uint      `json:"user_id"`
+	Name       string    `json:"name"`
+	Interests  string    `json:"interests"`
+	Goals      string    `json:"goals"`
+	Events     string    `json:"events"`
+	LastUpdate time.Time `json:"last_update"`
 }
 
 func GetAllUsers() ([]User, error) {

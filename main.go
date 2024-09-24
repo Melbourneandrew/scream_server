@@ -29,11 +29,11 @@ func main() {
 	r.POST("/admin_login", admin_controllers.AdminLogin)
 	r.POST("/register", controllers.Register)
 
-	//Switch these to to admin auth at some point
 	admin := r.Group("/admin")
 	admin.Use(middleware.AdminAuthRequired)
 	admin.GET("/users", admin_controllers.GetAllUsers)
 	admin.GET("/chat_history", admin_controllers.GetChatHistoryByUser)
+	admin.GET("/user_profile", admin_controllers.GetUserProfile)
 
 	authorized := r.Group("/")
 	authorized.Use(middleware.AuthRequired)
@@ -41,6 +41,7 @@ func main() {
 
 	authorized.POST("/stream_random", controllers.StreamRandom)
 	authorized.POST("/chat_completion", controllers.ChatCompletion)
+	authorized.GET("/generate_questions", controllers.UpdateUserProfileAndGenerateQuestions)
 	authorized.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"message": "pong",

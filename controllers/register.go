@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"scream_server/models"
 	"scream_server/util"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -29,7 +30,7 @@ func Register(c *gin.Context) {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"token": token, "message": "User already exists"})
+		c.JSON(http.StatusOK, gin.H{"token": token, "message": "User already exists. Login token provided."})
 		return
 	}
 
@@ -48,6 +49,21 @@ func Register(c *gin.Context) {
 
 	if err := models.DB.Create(&user).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
+		return
+	}
+
+	// Create user profile
+	userProfile := models.UserProfile{
+		UserID:     user.ID,
+		Name:       "",
+		Interests:  "",
+		Goals:      "",
+		Events:     "",
+		LastUpdate: time.Now(),
+	}
+
+	if err := models.DB.Create(&userProfile).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user profile"})
 		return
 	}
 
