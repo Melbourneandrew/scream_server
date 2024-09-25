@@ -17,19 +17,30 @@ import (
 )
 
 type GeminiChatCompletionPayload struct {
+	SystemInstruction struct {
+		Parts struct {
+			Text string `json:"text"`
+		} `json:"parts"`
+	} `json:"system_instruction"`
 	Contents []struct {
+		Role  string `json:"role"`
 		Parts []struct {
 			Text string `json:"text"`
 		} `json:"parts"`
 	} `json:"contents"`
 	GenerationConfig struct {
-		Temperature      float64                `json:"temperature,omitempty"`
+		StopSequences    []string               `json:"stopSequences,omitempty"`
+		ResponseMimeType string                 `json:"responseMimeType,omitempty"`
+		ResponseSchema   map[string]interface{} `json:"responseSchema,omitempty"`
+		CandidateCount   int                    `json:"candidateCount,omitempty"`
 		MaxOutputTokens  int                    `json:"maxOutputTokens,omitempty"`
+		Temperature      float64                `json:"temperature,omitempty"`
 		TopP             float64                `json:"topP,omitempty"`
 		TopK             int                    `json:"topK,omitempty"`
-		StopSequences    []string               `json:"stopSequences,omitempty"`
-		ResponseMimeType string                 `json:"response_mime_type,omitempty"`
-		ResponseSchema   map[string]interface{} `json:"response_schema,omitempty"`
+		PresencePenalty  float64                `json:"presencePenalty,omitempty"`
+		FrequencyPenalty float64                `json:"frequencyPenalty,omitempty"`
+		ResponseLogprobs bool                   `json:"responseLogprobs,omitempty"`
+		Logprobs         int                    `json:"logprobs,omitempty"`
 	} `json:"generationConfig,omitempty"`
 }
 

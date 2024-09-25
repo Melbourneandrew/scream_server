@@ -15,11 +15,27 @@ import (
 const GEMINI_UPDATE_PROFILE_AND_GENERATE_QUESTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key="
 
 func UpdateUserProfileAndGenerateQuestions(c *gin.Context) {
-	// Get user ID from the context
 	userID, exists := c.Get("user_id")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
 		return
+	}
+
+	var recentQuestions []string
+	if questions, exists := c.GetPostForm("recent_questions"); exists && questions != "" {
+		if err := json.Unmarshal([]byte(questions), &recentQuestions); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recent questions format"})
+			return
+		}
+		// Limit recentQuestions to 10 entries and each to 200 characters
+		if len(recentQuestions) > 10 {
+			recentQuestions = recentQuestions[len(recentQuestions)-10:]
+		}
+		for i, question := range recentQuestions {
+			if len(question) > 200 {
+				recentQuestions[i] = question[:200]
+			}
+		}
 	}
 
 	profile, err := models.GetUserProfile(userID.(uint))
@@ -34,24 +50,16 @@ func UpdateUserProfileAndGenerateQuestions(c *gin.Context) {
 		return
 	}
 
-	// Truncate chat history to 20 messages
-	if len(chatHistory) > 20 {
-		chatHistory = chatHistory[len(chatHistory)-20:]
-	}
-
 	if len(chatHistory) == 0 {
-		c.JSON(http.StatusOK, gin.H{
+		c.JSON(http.StatusAlreadyReported, gin.H{
 			"message": "Profile is up to date!",
 		})
 		return
 	}
 
-	var recentQuestions []string
-	if questions, exists := c.GetPostForm("recent_questions"); exists {
-		if err := json.Unmarshal([]byte(questions), &recentQuestions); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid recent questions format"})
-			return
-		}
+	// limit chat history to the last 5000 characters
+	if len(chatHistory) > 5000 {
+		chatHistory = chatHistory[len(chatHistory)-5000:]
 	}
 
 	updatedProfile, questions, err := updateProfileAndGenerateQuestions(profile, chatHistory, recentQuestions)

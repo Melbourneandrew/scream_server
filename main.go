@@ -41,7 +41,7 @@ func main() {
 
 	authorized.POST("/stream_random", controllers.StreamRandom)
 	authorized.POST("/chat_completion", controllers.ChatCompletion)
-	authorized.GET("/generate_questions", controllers.UpdateUserProfileAndGenerateQuestions)
+	authorized.POST("/user_profile_ideation", controllers.UpdateUserProfileAndGenerateQuestions)
 	authorized.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"message": "pong",
