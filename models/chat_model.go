@@ -59,3 +59,9 @@ func GetChatHistorySince(userID uint, since time.Time) (string, error) {
 
 	return chatHistory, nil
 }
+
+func GetTotalMessageCount() (int64, error) {
+	var count int64
+	result := DB.Model(&ChatMessage{}).Count(&count)
+	return count, result.Error
+}

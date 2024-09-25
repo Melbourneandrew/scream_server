@@ -2,6 +2,7 @@ package util
 
 import (
 	"fmt"
+	"scream_server/models"
 	"strings"
 )
 
@@ -21,15 +22,15 @@ Current Profile:
 Chat History:
 %s
 
-Recent questions (do not ask these again):
 %s
 `
 
-func GetUpdateProfileAndGenerateQuestionsPrompt(profile interface{}, chatHistory string, recentQuestions []string) string {
+func GetUpdateProfileAndGenerateQuestionsPrompt(profile models.UserProfile, chatHistory string, recentQuestions []string) string {
 	recentQuestionsPrompt := ""
 	if len(recentQuestions) > 0 {
-		recentQuestionsPrompt = strings.Join(recentQuestions, ", ")
+		recentQuestionsPrompt = "Recent questions (do not ask these again): " + strings.Join(recentQuestions, ", ")
 	}
-
-	return fmt.Sprintf(UpdateProfileAndGenerateQuestionsPrompt, profile, chatHistory, recentQuestionsPrompt)
+	prompt := fmt.Sprintf(UpdateProfileAndGenerateQuestionsPrompt, profile.ToPromptString(), chatHistory, recentQuestionsPrompt)
+	fmt.Println(prompt)
+	return prompt
 }

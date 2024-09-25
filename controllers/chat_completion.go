@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -81,8 +80,18 @@ func ChatCompletion(c *gin.Context) {
 	if !exists {
 		log.Println("User ID not found in context. Failed to save chat message.")
 	} else {
-		userMessage := chatReq.Contents[0].Parts[0].Text
+		userMessage := chatReq.Contents[len(chatReq.Contents)-1].Parts[0].Text
 		go models.SaveChatMessageToDB(userID.(uint), userMessage, true, 0, 0)
+	}
+
+	// Limit chat messages to the last 5 and 1000 characters each
+	if len(chatReq.Contents) > 5 {
+		chatReq.Contents = chatReq.Contents[len(chatReq.Contents)-5:]
+	}
+	for i, content := range chatReq.Contents {
+		if len(content.Parts) > 0 && len(content.Parts[0].Text) > 1000 {
+			chatReq.Contents[i].Parts[0].Text = content.Parts[0].Text[:1000]
+		}
 	}
 
 	payloadBytes, err := json.Marshal(chatReq)
@@ -139,7 +148,6 @@ func ChatCompletion(c *gin.Context) {
 				// Remove the "data: " prefix
 				eventData := strings.TrimPrefix(line, "data: ")
 				// Print out the event data
-				fmt.Println("Event data:", eventData)
 
 				// Try to parse the JSON response
 				var response GeminiChatCompletionResponse

@@ -23,5 +23,27 @@ func GetUserProfile(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, profile)
+	// Add token usage information
+	messages, err := models.GetAllMessagesByUser(uint(userID))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve messages"})
+		return
+	}
+
+	promptTokenCount := 0
+	responseTokenCount := 0
+
+	for _, msg := range messages {
+		promptTokenCount += msg.PromptTokenCount
+		responseTokenCount += msg.ResponseTokenCount
+	}
+
+	// Add token usage to the user profile response
+	c.JSON(http.StatusOK, gin.H{
+		"user_id":              userID,
+		"profile":              profile,
+		"prompt_token_count":   promptTokenCount,
+		"response_token_count": responseTokenCount,
+		"total_token_count":    promptTokenCount + responseTokenCount,
+	})
 }

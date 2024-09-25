@@ -29,11 +29,12 @@ func main() {
 	r.POST("/admin_login", admin_controllers.AdminLogin)
 	r.POST("/register", controllers.Register)
 
-	admin := r.Group("/admin")
+	admin := r.Group("/")
 	admin.Use(middleware.AdminAuthRequired)
-	admin.GET("/users", admin_controllers.GetAllUsers)
-	admin.GET("/chat_history", admin_controllers.GetChatHistoryByUser)
-	admin.GET("/user_profile", admin_controllers.GetUserProfile)
+	admin.GET("/admin/stats", admin_controllers.GetStats)
+	admin.GET("/admin/users", admin_controllers.GetAllUsers)
+	admin.GET("/admin/chat_history", admin_controllers.GetChatHistoryByUser)
+	admin.GET("/admin/user_profile", admin_controllers.GetUserProfile)
 
 	authorized := r.Group("/")
 	authorized.Use(middleware.AuthRequired)

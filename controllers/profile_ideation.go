@@ -57,9 +57,9 @@ func UpdateUserProfileAndGenerateQuestions(c *gin.Context) {
 		return
 	}
 
-	// limit chat history to the last 5000 characters
-	if len(chatHistory) > 5000 {
-		chatHistory = chatHistory[len(chatHistory)-5000:]
+	// limit chat history to the last 10000 characters
+	if len(chatHistory) > 10000 {
+		chatHistory = chatHistory[len(chatHistory)-10000:]
 	}
 
 	updatedProfile, questions, err := updateProfileAndGenerateQuestions(profile, chatHistory, recentQuestions)
