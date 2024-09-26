@@ -54,6 +54,14 @@ func GetActiveUserCount(since time.Time) (int64, error) {
 	return count, result.Error
 }
 
+func GetUserMessageCount(userID uint) (int64, error) {
+	var count int64
+	result := DB.Model(&ChatMessage{}).
+		Where("user_id = ?", userID).
+		Count(&count)
+	return count, result.Error
+}
+
 func (up UserProfile) ToPromptString() string {
 	profileMap := map[string]string{
 		"name":      up.Name,
