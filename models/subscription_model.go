@@ -1,3 +1,5 @@
+package models
+
 type SubscriptionPayment struct {
 	gorm.Model
 	UserID uint    `gorm:"not null" json:"user_id"`
