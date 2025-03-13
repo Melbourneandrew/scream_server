@@ -17,4 +17,5 @@ func ConnectDatabase() {
 	DB.AutoMigrate(&User{})
 	DB.AutoMigrate(&ChatMessage{})
 	DB.AutoMigrate(&UserProfile{})
+	DB.AutoMigrate(&SubscriptionPayment{})
 }

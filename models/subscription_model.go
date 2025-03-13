@@ -1,5 +1,9 @@
 package models
 
+import (
+	"gorm.io/gorm"
+)
+
 type SubscriptionPayment struct {
 	gorm.Model
 	UserID uint    `gorm:"not null" json:"user_id"`
@@ -10,7 +14,7 @@ type SubscriptionPayment struct {
 
 func GetMostRecentSubscriptionPayment(userID uint) (*SubscriptionPayment, error) {
 	var payment SubscriptionPayment
-	err := db.Where("user_id = ?", userID).Order("created_at desc").First(&payment).Error
+	err := DB.Where("user_id = ?", userID).Order("created_at desc").First(&payment).Error
 	if err != nil {
 		return nil, err
 	}
@@ -18,7 +22,7 @@ func GetMostRecentSubscriptionPayment(userID uint) (*SubscriptionPayment, error)
 }
 
 func UpdateSubscriptionPaymentStatus(paymentID uint, status string) error {
-	err := db.Model(&SubscriptionPayment{}).Where("id = ?", paymentID).Update("status", status).Error
+	err := DB.Model(&SubscriptionPayment{}).Where("id = ?", paymentID).Update("status", status).Error
 	return err
 }
 
@@ -28,18 +32,18 @@ func CreateSubscriptionPayment(userID uint, amount float64) error {
 		Amount: amount,
 		// Set other fields as needed
 	}
-	err := db.Create(&payment).Error
+	err := DB.Create(&payment).Error
 	return err
 }
 
 func GetSubscriptionPayments(userID uint) ([]SubscriptionPayment, error) {
 	var payments []SubscriptionPayment
-	err := db.Where("user_id = ?", userID).Find(&payments).Error
+	err := DB.Where("user_id = ?", userID).Find(&payments).Error
 	return payments, err
 }
 
 func GetSubscriptionPaymentByID(paymentID uint) (*SubscriptionPayment, error) {
 	var payment SubscriptionPayment
-	err := db.Where("id = ?", paymentID).First(&payment).Error
+	err := DB.Where("id = ?", paymentID).First(&payment).Error
 	return &payment, err
 }

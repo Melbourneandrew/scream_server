@@ -80,7 +80,7 @@ func loadEnvironmentVariables() {
 		"GEMINI_API_KEY",
 		"SCREAM_ENVIRONMENT",
 		"ADMIN_USERNAME",
-		"ADMIN_PASSWORD"
+		"ADMIN_PASSWORD",
 	}
 	for _, envVar := range requiredEnvVars {
 		if os.Getenv(envVar) == "" {
